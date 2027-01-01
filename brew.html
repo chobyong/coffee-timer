@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- This page's address is printed as a QR code on coffee bags. Do not move or rename it. -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3A2114">
+    <meta name="description" content="Brew 2 cups of BK(보까) Coffee with a Hario dripper, with a timer for each pour.">
+    <title>Brew 2 cups | BK(보까) Coffee</title>
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: #3A2114;
+            color: #fff;
+            margin: 0;
+            line-height: 1.4;
+        }
+
+        main {
+            max-width: 440px;
+            margin: 0 auto;
+            padding: 12px 20px 96px;
+        }
+
+        header { text-align: center; }
+        .brand { margin: 0; color: #e3c9a8; }
+        h1 { font-size: 1.5rem; line-height: 1.2; margin: 0 0 8px; }
+
+        .amounts {
+            display: flex;
+            justify-content: space-around;
+            margin: 0 0 12px;
+            padding: 6px 0;
+            border-top: 1px solid rgba(255,255,255,0.2);
+            border-bottom: 1px solid rgba(255,255,255,0.2);
+            text-align: center;
+        }
+        .amounts dt { font-size: 0.85rem; color: #e3c9a8; }
+        .amounts dd { margin: 0; font-size: 1.25rem; font-weight: bold; }
+
+        h2 { font-size: 1.2rem; margin: 0 0 4px; }
+        #prep ol { margin: 0 0 14px; padding-left: 1.4rem; }
+        #prep li { padding: 4px 0 4px 4px; }
+        #prep li::marker { font-weight: bold; color: #e3c9a8; }
+        #prep p { margin: 0; }
+
+        #dial { position: relative; width: 150px; height: 150px; margin: 0 auto 8px; }
+        #dial svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+        #dial circle { fill: none; stroke-width: 13; }
+        .track { stroke: rgba(255,255,255,0.2); }
+        #ring { stroke: #4CAF50; }
+        #time {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.9rem;
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+        }
+
+        #now { text-align: center; min-height: 5.6rem; }
+        #action { font-size: 1.6rem; font-weight: bold; line-height: 1.2; margin: 0 0 4px; }
+        #detail { font-size: 1.1rem; margin: 0; }
+        #next { margin: 4px 0 0; color: #e3c9a8; font-variant-numeric: tabular-nums; }
+        #next.soon { color: #ffc266; font-weight: bold; }
+
+        #steps { list-style: none; margin: 6px 0 0; padding: 0; }
+        #steps li {
+            display: grid;
+            grid-template-columns: 3.4rem 1fr auto;
+            padding: 6px 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.15);
+        }
+        #steps li.active { background: #fff; color: #3A2114; border-radius: 8px; font-weight: bold; }
+        #steps li.done { color: #c3ada0; }
+        #steps li.done .what { text-decoration: line-through; }
+        .when, .total { font-variant-numeric: tabular-nums; }
+
+        .bar {
+            position: fixed;
+            inset: auto 0 0;
+            padding: 8px 20px calc(10px + env(safe-area-inset-bottom));
+            background: #3A2114;
+            text-align: center;
+        }
+        #start {
+            width: 100%;
+            max-width: 400px;
+            padding: 13px;
+            border: 0;
+            border-radius: 50px;
+            background: #2e7d32;
+            color: #fff;
+            font: inherit;
+            font-size: 1.3rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        #start.running { background: #6b4a38; }
+        #start:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+    </style>
+</head>
+<body>
+    <main>
+        <header>
+            <p class="brand">BK(보까) Coffee</p>
+            <h1>2 cups with a Hario dripper</h1>
+        </header>
+
+        <dl class="amounts">
+            <div><dt>Coffee</dt><dd>25 g</dd></div>
+            <div><dt>Water</dt><dd>90°C / 194°F</dd></div>
+            <div><dt>Time</dt><dd>3:00</dd></div>
+        </dl>
+
+        <section id="prep">
+            <h2>Prepare</h2>
+            <ol>
+                <li>Heat the water to 90°C (194°F). You need 540 g, plus some to rinse the filter.</li>
+                <li>Put the filter in the dripper, rinse it with hot water, and pour that water out.</li>
+                <li>Grind 25 g of coffee to the size of table salt. Add it to the filter and level it.</li>
+                <li>Set the scale to 0 g.</li>
+            </ol>
+            <h2>Brew</h2>
+            <p>Press start as you begin to pour.</p>
+        </section>
+
+        <div id="brewing" hidden>
+            <div id="dial">
+                <svg viewBox="0 0 210 210" aria-hidden="true">
+                    <circle class="track" cx="105" cy="105" r="97"/>
+                    <circle id="ring" cx="105" cy="105" r="97" pathLength="100" stroke-dasharray="0 200"/>
+                </svg>
+                <div id="time" role="timer">0:00</div>
+            </div>
+
+            <div id="now">
+                <div aria-live="polite">
+                    <p id="action"></p>
+                    <p id="detail"></p>
+                </div>
+                <p id="next"></p>
+            </div>
+        </div>
+
+        <ol id="steps"></ol>
+    </main>
+
+    <div class="bar"><button id="start" type="button">Start timer</button></div>
+
+    <script>
+        // Edit the recipe here. "at" is seconds from the start; "total" is the scale reading.
+        const steps = [
+            { at: 0,   action: 'Pour 40 g',          list: 'Bloom with 40 g', total: 40,  detail: 'Wet all the coffee and let it bloom' },
+            { at: 30,  action: 'Pour 100 g',         list: 'Pour 100 g',      total: 140, detail: 'Until the scale reads 140 g' },
+            { at: 90,  action: 'Pour 100 g',         list: 'Pour 100 g',      total: 240, detail: 'Until the scale reads 240 g' },
+            { at: 150, action: 'Pour 100 g',         list: 'Pour 100 g',      total: 340, detail: 'Until the scale reads 340 g' },
+            { at: 180, action: 'Remove the dripper', list: 'Remove the dripper', detail: 'Then add 200 g of water and enjoy' },
+        ];
+        const end = steps[steps.length - 1].at;
+
+        const $ = id => document.getElementById(id);
+        const clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+        let startedAt = null, current = -1, lastBeep = null, ticker = null, audio = null, wakeLock = null;
+
+        const addRow = (when, what, total) => {
+            const li = document.createElement('li');
+            [['when', when], ['what', what], ['total', total]].forEach(([name, text]) => {
+                const span = document.createElement('span');
+                span.className = name;
+                span.textContent = text;
+                li.appendChild(span);
+            });
+            $('steps').appendChild(li);
+        };
+        steps.forEach(s => addRow(clock(s.at), s.list, s.total ? `${s.total} g total` : ''));
+        addRow('After', 'Add 200 g of water, then drink', '');
+
+        function beep(freq, length) {
+            if (!audio || audio.state !== 'running') return;
+            const osc = audio.createOscillator(), gain = audio.createGain();
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.25, audio.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + length);
+            osc.connect(gain).connect(audio.destination);
+            osc.start();
+            osc.stop(audio.currentTime + length);
+        }
+
+        // Keep the phone screen on while brewing, where the browser allows it.
+        async function keepAwake() {
+            try {
+                const lock = await navigator.wakeLock.request('screen');
+                if (ticker) wakeLock = lock; else lock.release();
+            } catch (e) { /* unsupported or refused: the timer still works */ }
+        }
+
+        function setRing(part) { $('ring').setAttribute('stroke-dasharray', `${part * 100} 200`); }
+
+        function show(action, detail) { $('action').textContent = action; $('detail').textContent = detail; }
+
+        function markRows() {
+            const finished = current === steps.length - 1;
+            [...$('steps').children].forEach((li, i) => {
+                const active = i === current || (finished && i === steps.length);
+                li.className = active ? 'active' : i < current ? 'done' : '';
+                if (active) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
+            });
+        }
+
+        function stop() {
+            clearInterval(ticker);
+            ticker = null;
+            if (wakeLock) { wakeLock.release(); wakeLock = null; }
+        }
+
+        function tick() {
+            const elapsed = Math.min((Date.now() - startedAt) / 1000, end);
+            $('time').textContent = clock(Math.floor(elapsed));
+
+            const index = steps.filter(s => elapsed >= s.at).length - 1;
+            if (index !== current) {
+                current = index;
+                show(steps[index].action, steps[index].detail);
+                markRows();
+                const finished = index === steps.length - 1;
+                beep(880, finished ? 1.2 : 0.5);
+                if (navigator.vibrate) navigator.vibrate(finished ? [300, 150, 300] : 200);
+            }
+
+            const next = steps[index + 1];
+            if (!next) {
+                setRing(1);
+                $('next').textContent = '';
+                $('next').className = '';
+                $('start').textContent = 'Brew again';
+                $('start').className = '';
+                stop();
+                return;
+            }
+            setRing((elapsed - steps[index].at) / (next.at - steps[index].at));
+            const left = Math.ceil(next.at - elapsed);
+            $('next').textContent = `Next in ${clock(left)}: ${next.action[0].toLowerCase()}${next.action.slice(1)}`;
+            $('next').className = left <= 10 ? 'soon' : '';
+            if (left <= 3 && left !== lastBeep) beep(440, 0.12);
+            lastBeep = left;
+        }
+
+        function reset() {
+            stop();
+            startedAt = null;
+            current = -1;
+            lastBeep = null;
+            $('time').textContent = '0:00';
+            show('', '');
+            $('prep').hidden = false;
+            $('brewing').hidden = true;
+            $('next').textContent = '';
+            $('next').className = '';
+            $('start').textContent = 'Start timer';
+            $('start').className = '';
+            markRows();
+        }
+
+        function start() {
+            const Audio = window.AudioContext || window.webkitAudioContext;
+            if (!audio && Audio) audio = new Audio();
+            if (audio) audio.resume();
+            $('prep').hidden = true;
+            $('brewing').hidden = false;
+            startedAt = Date.now();
+            $('start').textContent = 'Reset';
+            $('start').className = 'running';
+            ticker = setInterval(tick, 100);
+            keepAwake();
+            tick();
+            window.scrollTo(0, 0);
+        }
+
+        $('start').addEventListener('click', () => startedAt === null ? start() : reset());
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && ticker) { keepAwake(); tick(); }
+        });
+        reset();
+    </script>
+</body>
+</html>
